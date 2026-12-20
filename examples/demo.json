@@ -1,0 +1,11 @@
+[
+  {"session":"demo","turn":1,"type":"user_start","t_ms":0},
+  {"session":"demo","turn":1,"type":"user_end","t_ms":900},
+  {"session":"demo","turn":1,"type":"agent_start","t_ms":1120},
+  {"session":"demo","turn":2,"type":"user_start","t_ms":1500},
+  {"session":"demo","turn":1,"type":"agent_end","t_ms":2100},
+  {"session":"demo","turn":2,"type":"user_end","t_ms":2400},
+  {"session":"demo","turn":2,"type":"agent_start","t_ms":2700},
+  {"session":"demo","turn":2,"type":"agent_end","t_ms":3200},
+  {"session":"demo","turn":3,"type":"user_end","t_ms":4000}
+]
