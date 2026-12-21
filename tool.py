@@ -2,6 +2,7 @@
 """Offline analyzer for synthetic voice-agent event timestamps."""
 import argparse
 import json
+import math
 import sys
 from collections import defaultdict
 
@@ -25,28 +26,48 @@ def _turn_key(event):
     return (str(event.get("session", "default")), str(event.get("turn", "0")))
 
 
+def _coerce_event(i, event, diagnostics):
+    if not isinstance(event, dict):
+        diagnostics.append({"index": i, "problem": "event is not an object"})
+        return None
+    typ = event.get("type")
+    t = event.get("t_ms")
+    if typ is None or t is None:
+        diagnostics.append({"index": i, "problem": "missing type or t_ms"})
+        return None
+    if not isinstance(typ, str) or not typ:
+        diagnostics.append({"index": i, "problem": "type must be a non-empty string"})
+        return None
+    try:
+        event = dict(event)
+        event["t_ms"] = float(t)
+    except (TypeError, ValueError):
+        diagnostics.append({"index": i, "problem": "t_ms is not numeric"})
+        return None
+    if not math.isfinite(event["t_ms"]):
+        diagnostics.append({"index": i, "problem": "t_ms must be finite"})
+        return None
+    return event
+
+
 def analyze(events):
     """Return latency, interruption, and diagnostic summary for event dicts."""
+    if not isinstance(events, list):
+        raise TypeError("events must be a list of event objects")
+
     by_turn = defaultdict(dict)
     by_session = defaultdict(list)
     diagnostics = []
 
-    for i, event in enumerate(events):
-        if not isinstance(event, dict):
-            diagnostics.append({"index": i, "problem": "event is not an object"})
+    for i, raw in enumerate(events):
+        event = _coerce_event(i, raw, diagnostics)
+        if event is None:
             continue
-        typ = event.get("type")
-        t = event.get("t_ms")
-        if typ is None or t is None:
-            diagnostics.append({"index": i, "problem": "missing type or t_ms"})
-            continue
-        try:
-            event = dict(event)
-            event["t_ms"] = float(t)
-        except (TypeError, ValueError):
-            diagnostics.append({"index": i, "problem": "t_ms is not numeric"})
-            continue
-        by_turn[_turn_key(event)][typ] = event["t_ms"]
+        key = _turn_key(event)
+        typ = event["type"]
+        if typ in by_turn[key]:
+            diagnostics.append({"index": i, "session": key[0], "turn": key[1], "problem": "duplicate event type for turn"})
+        by_turn[key][typ] = event["t_ms"]
         by_session[str(event.get("session", "default"))].append(event)
 
     latencies = []
@@ -96,15 +117,24 @@ def analyze(events):
     }
 
 
+def load_events(path):
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            events = json.load(f)
+    except FileNotFoundError as exc:
+        raise SystemExit(f"input file not found: {path}") from exc
+    except json.JSONDecodeError as exc:
+        raise SystemExit(f"input JSON is malformed at line {exc.lineno}, column {exc.colno}: {exc.msg}") from exc
+    if not isinstance(events, list):
+        raise SystemExit("input JSON must be a list of event objects")
+    return events
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Analyze synthetic voice-agent timestamps")
     parser.add_argument("events_json", help="JSON file containing a list of event objects")
     args = parser.parse_args(argv)
-    with open(args.events_json, "r", encoding="utf-8") as f:
-        events = json.load(f)
-    if not isinstance(events, list):
-        raise SystemExit("input JSON must be a list")
-    print(json.dumps(analyze(events), indent=2, sort_keys=True))
+    print(json.dumps(analyze(load_events(args.events_json)), indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":
