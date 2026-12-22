@@ -10,9 +10,10 @@ A voice-agent builder needs a quick local check for: how long the agent waits af
 
 ```bash
 python tool.py examples/demo.json
+python tool.py --format md examples/demo.json
 ```
 
-Input is a JSON list of events with `session`, `turn`, `type`, and `t_ms`. Important event types are `user_start`, `user_end`, `agent_start`, and `agent_end`.
+Input is a JSON list of events with `session`, `turn`, `type`, and `t_ms`. Important event types are `user_start`, `user_end`, `agent_start`, and `agent_end`. JSON output is deterministic and remains the default; Markdown output is a deterministic human-readable report for quick reviews.
 
 ## Metrics reported
 
@@ -23,8 +24,8 @@ Input is a JSON list of events with `session`, `turn`, `type`, and `t_ms`. Impor
 
 ## Tradeoffs and non-goals
 
-The analyzer assumes small local JSON files and simple timestamp ordering. It does not infer speaker identity, repair clocks, stream data, call services, or store personal data. Use synthetic data only.
+The analyzer assumes small local JSON files and simple timestamp ordering. Percentiles use linear interpolation over complete turns only. It does not infer speaker identity, repair clocks, stream data, call services, or store personal data. Use synthetic data only.
 
 ## AI assistance and limitations
 
-This first version was produced with AI assistance. Review before relying on results; percentile math and interruption detection are intentionally simple and documented for small offline benchmarks.
+This version was produced with AI assistance. Review before relying on results; percentile math and interruption detection are intentionally simple and documented for small offline benchmarks.

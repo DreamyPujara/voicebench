@@ -3,7 +3,6 @@
 import argparse
 import json
 import math
-import sys
 from collections import defaultdict
 
 REQUIRED = ("user_end", "agent_start")
@@ -117,6 +116,63 @@ def analyze(events):
     }
 
 
+def render_json(report):
+    return json.dumps(report, indent=2, sort_keys=True)
+
+
+def _fmt(value):
+    if value is None:
+        return "n/a"
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
+def render_markdown(report):
+    """Render a deterministic, compact Markdown report for a completed analysis."""
+    lat = report["latency_ms"]
+    lines = [
+        "# Voicebench report",
+        "",
+        "## Latency summary",
+        "",
+        "| metric | value_ms |",
+        "| --- | ---: |",
+        f"| turns_with_latency | {_fmt(report['turns_with_latency'])} |",
+        f"| p50 | {_fmt(lat['p50'])} |",
+        f"| p90 | {_fmt(lat['p90'])} |",
+        f"| p95 | {_fmt(lat['p95'])} |",
+        f"| max | {_fmt(lat['max'])} |",
+        "",
+        "## Interruptions",
+    ]
+    if report["interruptions"]:
+        lines += ["", "| session | agent_turn | user_turn | at_ms | after_agent_ms |", "| --- | ---: | ---: | ---: | ---: |"]
+        for item in report["interruptions"]:
+            lines.append(f"| {item['session']} | {item['agent_turn']} | {item['user_turn']} | {_fmt(item['at_ms'])} | {_fmt(item['after_agent_ms'])} |")
+    else:
+        lines += ["", "None detected."]
+    lines += ["", "## Missing events"]
+    if report["missing_events"]:
+        lines += ["", "| session | turn | missing |", "| --- | ---: | --- |"]
+        for item in report["missing_events"]:
+            lines.append(f"| {item['session']} | {item['turn']} | {', '.join(item['missing'])} |")
+    else:
+        lines += ["", "None detected."]
+    lines += ["", "## Diagnostics"]
+    if report["diagnostics"]:
+        lines += ["", "```json", render_json(report["diagnostics"]), "```"]
+    else:
+        lines += ["", "None."]
+    lines += [
+        "",
+        "## Assumptions and limitations",
+        "",
+        "Synthetic timestamps are treated as milliseconds on one local clock. Percentiles use linear interpolation over complete turns only. This tool does not perform ASR, audio processing, identity inference, phone calls, persistence, or network access.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def load_events(path):
     try:
         with open(path, "r", encoding="utf-8") as f:
@@ -133,8 +189,10 @@ def load_events(path):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Analyze synthetic voice-agent timestamps")
     parser.add_argument("events_json", help="JSON file containing a list of event objects")
+    parser.add_argument("--format", choices=("json", "md"), default="json", help="report format; default preserves JSON output")
     args = parser.parse_args(argv)
-    print(json.dumps(analyze(load_events(args.events_json)), indent=2, sort_keys=True))
+    report = analyze(load_events(args.events_json))
+    print(render_json(report) if args.format == "json" else render_markdown(report), end="\n" if args.format == "json" else "")
 
 
 if __name__ == "__main__":
