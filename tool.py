@@ -128,6 +128,11 @@ def _fmt(value):
     return str(value)
 
 
+def _md(value):
+    """Escape a value for use inside a Markdown table cell."""
+    return _fmt(value).replace("\\", "\\\\").replace("|", "\\|").replace("\r", " ").replace("\n", " ")
+
+
 def render_markdown(report):
     """Render a deterministic, compact Markdown report for a completed analysis."""
     lat = report["latency_ms"]
@@ -149,14 +154,14 @@ def render_markdown(report):
     if report["interruptions"]:
         lines += ["", "| session | agent_turn | user_turn | at_ms | after_agent_ms |", "| --- | ---: | ---: | ---: | ---: |"]
         for item in report["interruptions"]:
-            lines.append(f"| {item['session']} | {item['agent_turn']} | {item['user_turn']} | {_fmt(item['at_ms'])} | {_fmt(item['after_agent_ms'])} |")
+            lines.append(f"| {_md(item['session'])} | {_md(item['agent_turn'])} | {_md(item['user_turn'])} | {_fmt(item['at_ms'])} | {_fmt(item['after_agent_ms'])} |")
     else:
         lines += ["", "None detected."]
     lines += ["", "## Missing events"]
     if report["missing_events"]:
         lines += ["", "| session | turn | missing |", "| --- | ---: | --- |"]
         for item in report["missing_events"]:
-            lines.append(f"| {item['session']} | {item['turn']} | {', '.join(item['missing'])} |")
+            lines.append(f"| {_md(item['session'])} | {_md(item['turn'])} | {_md(', '.join(item['missing']))} |")
     else:
         lines += ["", "None detected."]
     lines += ["", "## Diagnostics"]

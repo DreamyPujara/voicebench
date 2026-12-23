@@ -13,7 +13,7 @@ python tool.py examples/demo.json
 python tool.py --format md examples/demo.json
 ```
 
-Input is a JSON list of events with `session`, `turn`, `type`, and `t_ms`. Important event types are `user_start`, `user_end`, `agent_start`, and `agent_end`. JSON output is deterministic and remains the default; Markdown output is a deterministic human-readable report for quick reviews.
+Input is a JSON list of events with `session`, `turn`, `type`, and `t_ms`. Important event types are `user_start`, `user_end`, `agent_start`, and `agent_end`. JSON output is deterministic and remains the default; Markdown output is a deterministic human-readable report for quick reviews. Markdown table cells escape pipes and newlines from synthetic labels so unusual demo names do not break the table layout.
 
 ## Metrics reported
 
